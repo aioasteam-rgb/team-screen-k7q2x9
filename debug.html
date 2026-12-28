@@ -1,0 +1,16 @@
+<!DOCTYPE html><meta charset="utf-8"><title>dbg</title><pre id="o" style="white-space:pre-wrap;font:12px monospace"></pre>
+<script>
+const o=document.getElementById('o');window.__log=[];
+const log=s=>{window.__log.push(s);o.textContent+=s+'\n'};
+const ws=new WebSocket('wss://api.elevenlabs.io/v1/convai/conversation?agent_id=agent_0001may2zcrfe5jrgk5f3r4xyzv6');
+let n=0,sent=false;
+ws.onopen=()=>{ws.send(JSON.stringify({type:'conversation_initiation_client_data'}));log('open')};
+ws.onmessage=e=>{let d=JSON.parse(e.data);
+ if(d.type==='ping'){ws.send(JSON.stringify({type:'pong',event_id:d.ping_event.event_id}));return}
+ if(d.type==='audio'){n++;const a=d.audio_event;if(n<=40){const c=a.alignment&&a.alignment.chars;log('AUDIO keys='+Object.keys(a).join(',')+' b64len='+(a.audio_base_64||'').length+' chars='+(c?JSON.stringify(c.join('')):'none')+' extra='+JSON.stringify(Object.fromEntries(Object.entries(a).filter(([k])=>!['audio_base_64','alignment'].includes(k)))))}return}
+ log(JSON.stringify(d).slice(0,1500));
+ if(d.type==='agent_response'&&!sent){sent=true;setTimeout(()=>ws.send(JSON.stringify({type:'user_message',text:'Mehak aur BA Command Center, dono ek ek jumle mein apna taaruf karao.'})),300)}
+};
+ws.onclose=e=>log('close '+e.code+' '+e.reason);
+setTimeout(()=>{try{ws.close()}catch(e){};log('done')},30000);
+</script>
