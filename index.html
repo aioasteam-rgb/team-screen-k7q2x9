@@ -83,19 +83,18 @@ function parse(t){const out=[];let m;
 // ---- audio out
 let ctx,outRate=16000,inRate=16000,queue=[],playHead=0,segs=[],turnChars=0,srcs=[],ws,alive=false,pending=[];
 function b64ToF32(b){const s=atob(b),n=s.length>>1,f=new Float32Array(n);for(let i=0;i<n;i++){let v=s.charCodeAt(2*i)|(s.charCodeAt(2*i+1)<<8);if(v&0x8000)v-=0x10000;f[i]=v/32768}return f}
-function play(b64,chars){const f=b64ToF32(b64);if(!f.length)return;const buf=ctx.createBuffer(1,f.length,outRate);buf.copyToChannel(f,0);
+let spk=null,mbuf='';
+function feed(cs){for(const ch of cs){if(mbuf||ch==='['){mbuf+=ch;if(ch===']'){const a=byTag[mbuf.slice(1,-1).trim().toLowerCase()];if(a){spk=a;last=a}mbuf=''}else if(mbuf.length>26)mbuf=''}}return spk}
+function play(b64,chars,who){const f=b64ToF32(b64);if(!f.length)return;const buf=ctx.createBuffer(1,f.length,outRate);buf.copyToChannel(f,0);
   const s=ctx.createBufferSource();s.buffer=buf;s.connect(ctx.destination);
   const now=ctx.currentTime;if(playHead<now+0.03){playHead=now+0.03;if(!queue.length){turnChars=0;if(pending.length){segs=pending.shift()}}}
-  s.start(playHead);queue.push({t0:playHead,t1:playHead+buf.duration,c0:turnChars,c1:turnChars+chars});turnChars+=chars;playHead+=buf.duration;
+  s.start(playHead);queue.push({t0:playHead,t1:playHead+buf.duration,a:who});turnChars+=chars;playHead+=buf.duration;
   srcs.push(s);s.onended=()=>{srcs=srcs.filter(x=>x!==s)}}
-function hush(){srcs.forEach(s=>{try{s.stop()}catch(e){}});srcs=[];queue=[];playHead=0;turnChars=0;pending=[];show(null,null,false)}
+function hush(){spk=null;mbuf='';srcs.forEach(s=>{try{s.stop()}catch(e){}});srcs=[];queue=[];playHead=0;turnChars=0;pending=[];show(null,null,false)}
 function tick(){requestAnimationFrame(tick);if(!ctx)return;const now=ctx.currentTime;
   while(queue.length&&queue[0].t1<now)queue.shift();
   if(!queue.length||queue[0].t0>now){if(talking)show(null,null,false);return}
-  const k=queue[0],p=(now-k.t0)/(k.t1-k.t0),c=k.c0+(k.c1-k.c0)*p;
-  if(!segs.length){show(asked||last,null,true);return}
-  const scale=segs.total&&turnChars>segs.total?segs.total/turnChars:1,cc=c*scale;
-  const s=segs.find(x=>cc<x.to)||segs[segs.length-1];show(s.a,s.text,true)}
+  show(queue[0].a||asked||last,null,true)}
 function gotText(t){const p=parse(t);if(!p.length)return;dbg('SEGS '+p.map(s=>s.a.id+':'+s.text.length).join(' '));
   if(queue.length&&segs.length&&segs!==p&&turnChars>=segs.total*0.9)pending.push(p);else segs=p}
 
@@ -125,9 +124,9 @@ function connect(){status('Connecting…');
     else if(d.type==='ping'){ws.send(JSON.stringify({type:'pong',event_id:d.ping_event&&d.ping_event.event_id}))}
     else if(d.type==='audio'){const e=d.audio_event||{},al=e.alignment,cs=al&&al.chars?al.chars.join(''):null;
       if(cs&&/[<\[]/.test(cs))dbg('ALIGN '+cs.slice(0,120));
-      const n=cs!=null?clean(cs).length||cs.length:Math.round((e.audio_base_64||'').length*0.75/2/outRate*14);play(e.audio_base_64||'',n)}
-    else if(d.type==='agent_response'){gotText((d.agent_response_event||{}).agent_response||'');stream=''}
-    else if(d.type==='agent_response_correction'){segs=parse((d.agent_response_correction_event||{}).corrected_agent_response||'')}
+      play(e.audio_base_64||'',0,feed(cs||''))}
+    else if(d.type==='agent_response'){const p=parse((d.agent_response_event||{}).agent_response||'');if(p.length)last=p[p.length-1].a;spk=null;mbuf='';asked=null}
+    else if(d.type==='agent_response_correction'){}
     else if(d.type==='agent_chat_response_part'){const p=d.text_response_part||{};if(p.type==='start')stream='';if(p.text)stream+=p.text}
     else if(d.type==='interruption'){hush()}
     else if(d.type==='user_transcript'){const t=(d.user_transcription_event||{}).user_transcript||'';asked=named(t)||asked}};
