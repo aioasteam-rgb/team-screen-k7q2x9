@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ur"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Team</title>
+<style>
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;background:#1a0f1f;color:#fff;font:16px/1.4 system-ui,"Segoe UI",sans-serif;display:flex;flex-direction:column;overflow:hidden}
+#top{display:flex;align-items:center;gap:12px;padding:1.2vh 1.6vw;font-size:2.4vh;font-weight:600}
+#dot{width:1.6vh;height:1.6vh;border-radius:50%;background:#8f7aa8}
+#dot.live{background:#7ee0a1}#dot.bad{background:#ff8fa3}
+#st{color:#cdbfd6;font-weight:400;font-size:2vh}
+#tiles{flex:1;min-height:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:.8vw;padding:0 1.6vw}
+.tile{position:relative;border-radius:1.4vh;overflow:hidden;min-height:0;opacity:.82;transition:opacity .2s,transform .2s}
+.tile svg{position:absolute;inset:0;width:100%;height:100%}
+.tile span{position:absolute;left:.8vh;bottom:.8vh;background:#1a0f1fd9;border-radius:.8vh;padding:.2vh 1vh;font-size:2vh;white-space:nowrap}
+.tile.on{opacity:1;outline:.7vh solid #fff;outline-offset:-.7vh;transform:scale(1.02);z-index:1}
+.tile.on span{background:#fff;color:#1a0f1f;font-weight:700}
+.tile.on .mouth{animation:talk .26s infinite alternate;transform-origin:100px 113px}
+@keyframes talk{from{transform:scaleY(.4)}to{transform:scaleY(2)}}
+#cap{min-height:13vh;padding:1.2vh 1.6vw 1.6vh;display:flex;gap:1.2vw;align-items:flex-start}
+#who{flex:none;background:#ff8fa3;color:#1a0f1f;font-weight:700;border-radius:1vh;padding:.4vh 1.2vh;font-size:2.4vh}
+#who:empty{display:none}
+#txt{font-size:2.8vh;line-height:1.5;color:#fff;max-height:9vh;overflow:hidden;unicode-bidi:plaintext;flex:1}
+#go{position:fixed;inset:0;background:#1a0f1fee;display:none;align-items:center;justify-content:center}
+#go button{font:inherit;font-size:3vh;font-weight:700;padding:2vh 4vh;border-radius:2vh;border:0;background:#ff8fa3;color:#1a0f1f}
+@media(prefers-reduced-motion:reduce){.tile.on .mouth{animation:none}.tile{transition:none}}
+</style></head><body>
+<div id="top"><span id="dot"></span><span>AI Team</span><span id="st">Jur raha hai…</span></div>
+<div id="tiles"></div>
+<div id="cap"><span id="who"></span><div id="txt"></div></div>
+<div id="go"><button id="gob">Shuru karein</button></div>
+<script>
+const A=[{"id": "daniyal", "name": "Daniyal", "bg": "#8f7aa8", "tag": "Daniyal"}, {"id": "mehak", "name": "Mehak", "bg": "#5f8f9c", "tag": "Mehak"}, {"id": "gama", "name": "Gama Expert", "bg": "#ff8fa3", "tag": "GamaExpert"}, {"id": "climax", "name": "Climax Expert", "bg": "#c9b8e0", "tag": "ClimaxExpert"}, {"id": "captain", "name": "Captain", "bg": "#f0b48a", "tag": "Captain"}, {"id": "ba", "name": "BA Command Center", "bg": "#7fb8a8", "tag": "BACommandCenter"}, {"id": "skill", "name": "SkillForge", "bg": "#e6c15c", "tag": "SkillForge"}, {"id": "sales", "name": "Sales Pulse", "bg": "#ef7f5f", "tag": "SalesPulse"}, {"id": "growth", "name": "Growth Radar", "bg": "#6fa8dc", "tag": "GrowthRadar"}, {"id": "seo", "name": "SEO Engine", "bg": "#a3c46a", "tag": "SEOEngine"}, {"id": "mesh", "name": "CGO Mesh Board", "bg": "#d58ac0", "tag": "CGOMeshBoard"}, {"id": "ticket", "name": "Ticket Command", "bg": "#d9d2c5", "tag": "TicketCommand"}, {"id": "dna", "name": "Sales DNA", "bg": "#9b8cf0", "tag": "SalesDNA"}];
+const EX={daniyal:'<path d="M76 84h20v14H76zM104 84h20v14h-20zM96 90h8" fill="none" stroke="#1a0f1f" stroke-width="4"/><rect x="132" y="138" width="42" height="54" rx="4" fill="#fff"/><path d="M140 152h26M140 163h26M140 174h16" stroke="#8f7aa8" stroke-width="4"/>',
+seo:'<circle cx="150" cy="146" r="19" fill="#d8f0f5" stroke="#1a0f1f" stroke-width="6"/><path d="M137 160l-18 22" stroke="#1a0f1f" stroke-width="9" stroke-linecap="round"/><path d="M58 62q42-34 84 0l-6 8H64z" fill="#35606c"/>',
+gama:'<path d="M56 92a44 44 0 0 1 88 0" fill="none" stroke="#1a0f1f" stroke-width="7"/><rect x="48" y="84" width="14" height="28" rx="6" fill="#1a0f1f"/><rect x="138" y="84" width="14" height="28" rx="6" fill="#1a0f1f"/><path d="M144 110q-2 18-26 18" fill="none" stroke="#1a0f1f" stroke-width="4"/>',
+climax:'<path d="M94 140h12l5 34-11 12-11-12z" fill="#1a0f1f"/><path d="M60 72q8-24 40-24t40 24q-20-10-40-10t-40 10z" fill="#5a4470"/>',
+mehak:'<path d="M52 96q-4-52 48-52t48 52l-4 26q-6-44-26-50-30 14-58 2-6 20-4 48z" fill="#5b2f3d"/>',ba:'<rect x="126" y="136" width="48" height="56" rx="4" fill="#fff"/><path d="M133 150l5 5 8-9M133 168l5 5 8-9M150 152h18M150 170h18" fill="none" stroke="#1a0f1f" stroke-width="4"/>',skill:'<path d="M100 32l58 22-58 22-58-22z" fill="#1a0f1f"/><path d="M150 57v28" stroke="#1a0f1f" stroke-width="4"/><circle cx="150" cy="88" r="5" fill="#ff8fa3"/>',sales:'<path d="M130 190v-22h12v22zM147 190v-36h12v36zM164 190v-52h12v52z" fill="#fff"/><path d="M60 72q10-22 40-22t40 22q-40-14-80 0z" fill="#1a0f1f"/>',growth:'<path d="M100 52V34" stroke="#1a0f1f" stroke-width="5"/><circle cx="100" cy="30" r="7" fill="#fff"/><path d="M80 24a24 24 0 0 1 40 0M70 16a36 36 0 0 1 60 0" fill="none" stroke="#1a0f1f" stroke-width="4"/>',mesh:'<path d="M60 72q6-26 40-26t40 26l-8-2q-30-10-64 0z" fill="#fff"/><path d="M94 140h12l5 34-11 12-11-12z" fill="#ff8fa3"/>',ticket:'<path d="M122 146h54v14a7 7 0 0 0 0 14v14h-54v-14a7 7 0 0 0 0-14z" fill="#fff"/><path d="M140 150v34" stroke="#1a0f1f" stroke-width="3" stroke-dasharray="5 4"/>',dna:'<path d="M138 134c0 20 30 20 30 40s-30 20-30 40M168 134c0 20-30 20-30 40s30 20 30 40M142 146h22M142 188h22" fill="none" stroke="#fff" stroke-width="5"/>',captain:'<path d="M52 62q48-38 96 0l-6 12H58z" fill="#fff"/><path d="M58 74h84v9q-42 10-84 0z" fill="#1f3354"/><circle cx="100" cy="60" r="7" fill="#e0a63a"/><path d="M74 118q26 34 52 0-10 5-26 5t-26-5z" fill="#fff"/>'};
+const face=a=>`<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect x="-200" y="-200" width="600" height="600" fill="${a.bg}"/><ellipse cx="100" cy="210" rx="78" ry="78" fill="#1a0f1f" opacity=".22"/><path d="M34 210q4-72 66-72t66 72z" fill="#3a2645"/><rect x="86" y="122" width="28" height="22" fill="#d9cfe2"/><rect x="58" y="52" width="84" height="80" rx="34" fill="#f6f0fa"/><path d="M118 53q24 8 24 34v12q0 28-28 33 14-12 14-40 0-26-10-39z" fill="#d9cfe2"/><circle cx="86" cy="91" r="6" fill="#1a0f1f"/><circle cx="114" cy="91" r="6" fill="#1a0f1f"/>${EX[a.id]||''}<rect class="mouth" x="90" y="110" width="20" height="6" rx="3" fill="#1a0f1f"/></svg>`;
+const $=i=>document.getElementById(i);
+const byTag={};A.forEach(a=>byTag[a.tag.toLowerCase()]=a);
+$('tiles').append(...A.map(a=>{const d=document.createElement('div');d.className='tile';d.id='t-'+a.id;d.innerHTML=face(a);const s=document.createElement('span');s.textContent=a.name;d.append(s);return d}));
+const q=new URLSearchParams(location.search);
+const AGENT=q.get('agent')||'agent_0001may2zcrfe5jrgk5f3r4xyzv6';
+const status=(t,c)=>{$('st').textContent=t;$('dot').className=c||''};
+function lit(a,text){document.querySelectorAll('.tile').forEach(t=>t.classList.toggle('on',!!a&&t.id==='t-'+a.id));$('who').textContent=a?a.name:'';if(text!=null)$('txt').textContent=text}
+
+// ---- what the agent said, split by speaker tag
+function parse(t){const out=[];const re=/<([A-Za-z]+)>([\s\S]*?)<\/\1>/g;let m,last=0;
+  while((m=re.exec(t))){const pre=t.slice(last,m.index).trim();if(pre)out.push({a:byTag.daniyal,text:pre});
+    out.push({a:byTag[m[1].toLowerCase()]||byTag.daniyal,text:m[2].trim()});last=re.lastIndex}
+  const rest=t.slice(last).replace(/<\/?[A-Za-z]+>/g,'').trim();if(rest)out.push({a:byTag.daniyal,text:rest});
+  let n=0;out.forEach(s=>{s.from=n;n+=s.text.length;s.to=n});out.total=n;return out}
+
+// ---- audio out
+let ctx,outRate=16000,inRate=16000,queue=[],playHead=0,segs=[],turnChars=0,srcs=[],ws,alive=false;
+function b64ToF32(b){const s=atob(b),n=s.length>>1,f=new Float32Array(n);for(let i=0;i<n;i++){let v=s.charCodeAt(2*i)|(s.charCodeAt(2*i+1)<<8);if(v&0x8000)v-=0x10000;f[i]=v/32768}return f}
+function play(b64,chars){const f=b64ToF32(b64);if(!f.length)return;const buf=ctx.createBuffer(1,f.length,outRate);buf.copyToChannel(f,0);
+  const s=ctx.createBufferSource();s.buffer=buf;s.connect(ctx.destination);
+  const now=ctx.currentTime;if(playHead<now+0.03){playHead=now+0.03;if(!queue.length)turnChars=0}
+  s.start(playHead);queue.push({t0:playHead,t1:playHead+buf.duration,c0:turnChars,c1:turnChars+chars});turnChars+=chars;playHead+=buf.duration;
+  srcs.push(s);s.onended=()=>{srcs=srcs.filter(x=>x!==s)}}
+function hush(){srcs.forEach(s=>{try{s.stop()}catch(e){}});srcs=[];queue=[];playHead=0;turnChars=0;lit(null)}
+function tick(){requestAnimationFrame(tick);if(!ctx)return;const now=ctx.currentTime;
+  while(queue.length&&queue[0].t1<now)queue.shift();
+  if(!queue.length||queue[0].t0>now){if(document.querySelector('.tile.on'))lit(null);return}
+  const k=queue[0],p=(now-k.t0)/(k.t1-k.t0),c=k.c0+(k.c1-k.c0)*p;
+  let s=segs.length?segs[segs.length-1]:null;
+  if(segs.length){const scale=segs.total&&turnChars>segs.total*1.15?segs.total/turnChars:1;const cc=c*scale;s=segs.find(x=>cc<x.to)||segs[segs.length-1]}
+  const a=s?s.a:byTag.daniyal;if(!document.getElementById('t-'+a.id).classList.contains('on')||$('txt').textContent!==(s?s.text:''))lit(a,s?s.text:'')}
+
+// ---- mic in (the meeting's sound reaches this page as its microphone)
+async function mic(){const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}});
+  const src=ctx.createMediaStreamSource(st),pr=ctx.createScriptProcessor(4096,1,1),mute=ctx.createGain();mute.gain.value=0;
+  let carry=new Float32Array(0);
+  pr.onaudioprocess=e=>{if(!alive||ws.readyState!==1)return;const inp=e.inputBuffer.getChannelData(0),r=ctx.sampleRate/inRate;
+    const all=new Float32Array(carry.length+inp.length);all.set(carry);all.set(inp,carry.length);
+    const n=Math.floor(all.length/r),o=new Uint8Array(n*2);
+    for(let i=0;i<n;i++){const a=Math.floor(i*r),b=Math.min(all.length,Math.floor((i+1)*r));let v=0;for(let j=a;j<b;j++)v+=all[j];v=Math.max(-1,Math.min(1,v/Math.max(1,b-a)));const x=v<0?v*32768:v*32767;o[2*i]=x&255;o[2*i+1]=(x>>8)&255}
+    carry=all.slice(Math.floor(n*r));
+    let bin='';for(let i=0;i<o.length;i+=8192)bin+=String.fromCharCode.apply(null,o.subarray(i,i+8192));
+    ws.send(JSON.stringify({user_audio_chunk:btoa(bin)}))};
+  src.connect(pr);pr.connect(mute);mute.connect(ctx.destination)}
+
+const rate=f=>{const m=/(\d{4,6})/.exec(f||'');return m?+m[1]:16000};
+let tries=0;
+function connect(){status('Jur raha hai…');
+  ws=new WebSocket('wss://api.elevenlabs.io/v1/convai/conversation?agent_id='+encodeURIComponent(AGENT));
+  ws.onopen=()=>ws.send(JSON.stringify({type:'conversation_initiation_client_data'}));
+  ws.onmessage=ev=>{let d;try{d=JSON.parse(ev.data)}catch(e){return}
+    if(d.type==='conversation_initiation_metadata'){const m=d.conversation_initiation_metadata_event||{};outRate=rate(m.agent_output_audio_format);inRate=rate(m.user_input_audio_format);
+      if(/ulaw|mp3|opus/.test((m.agent_output_audio_format||'')+(m.user_input_audio_format||''))){status('Awaaz ka format PCM hona chahiye','bad');return}
+      alive=true;tries=0;status('Live — sun raha hai','live')}
+    else if(d.type==='ping'){ws.send(JSON.stringify({type:'pong',event_id:d.ping_event&&d.ping_event.event_id}))}
+    else if(d.type==='audio'){const e=d.audio_event||{},al=e.alignment,n=al&&al.chars?al.chars.length:Math.round((e.audio_base_64||'').length*0.75/2/outRate*14);play(e.audio_base_64||'',n)}
+    else if(d.type==='agent_response'){segs=parse((d.agent_response_event||{}).agent_response||'')}
+    else if(d.type==='agent_response_correction'){segs=parse((d.agent_response_correction_event||{}).corrected_agent_response||'')}
+    else if(d.type==='interruption'){hush()}
+    else if(d.type==='user_transcript'){ /* heard the meeting */ }};
+  ws.onclose=()=>{alive=false;hush();if(tries++<5){status('Dobara jur raha hai…');setTimeout(connect,1500*tries)}else status('Rabta toot gaya','bad')};
+  ws.onerror=()=>{}}
+async function start(){try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();await ctx.resume();await mic();connect();tick();$('go').style.display='none'}
+  catch(e){status('Mic nahi mila: '+(e&&e.message||e),'bad');$('go').style.display='flex'}}
+$('gob').onclick=start;
+start().then(()=>{if(ctx&&ctx.state!=='running')$('go').style.display='flex'});
+</script></body></html>
